@@ -8,6 +8,8 @@ window.HEALTH = {
     {
       id: "abu",
       short: "Abu",
+      headline: "Diabetes and blood pressure are both above target",
+      intro: "69-year-old man. Latest tests on 9 December 2026 at IDC, ordered by Dr. Aamir Naseer.",
       name: "Nadeem Ahsan",
       age: 69,
       sex: "Male",
@@ -16,13 +18,26 @@ window.HEALTH = {
 
       // Plain-language summary. status: bad | warn | good | wait
       summary: [
-        { area: "Diabetes", status: "bad", value: "HbA1c 9.1%", text: "Sugar is not controlled. Average over the last 3 months ≈ 214 mg/dL. Usual goal is HbA1c around 7%." },
-        { area: "Blood pressure", status: "bad", value: "150/95", text: "High at the clinic on 7 Dec. Goal for a diabetic is below 130/80. New BP tablet (Triforge) started." },
-        { area: "Kidneys", status: "warn", value: "eGFR 71", text: "Mildly reduced but better than July (eGFR 58 → 71, creatinine 1.30 → 1.10). Urea slightly high — drink enough water." },
-        { area: "Liver", status: "wait", value: "FibroScan", text: "Fatty liver grade III on record. FibroScan done at IDC — report due 10 Dec, 12:18 PM." },
-        { area: "Heart (ECG)", status: "good", value: "Normal", text: "Normal ECG, heart rate 76. Only “left axis deviation” noted." },
-        { area: "Blood count", status: "good", value: "Normal", text: "Infection seen in July has cleared (WBC 19,370 → 9,170). Red cells slightly small (MCV 81)." },
-        { area: "Hepatitis C", status: "good", value: "Negative", text: "No hepatitis C antibodies (0.12, negative is below 1.0)." }
+        { area: "Diabetes", status: "bad", value: "HbA1c 9.1%", text: "Not controlled. Average blood sugar over the last 3 months was about 214 mg/dL. The usual goal is an HbA1c near 7%." },
+        { area: "Blood pressure", status: "bad", value: "150/95", text: "High at the clinic on 7 December. The goal for someone with diabetes is below 130/80. Triforge was started for this." },
+        { area: "Kidneys", status: "warn", value: "eGFR 71", text: "Mildly reduced, but better than in July: eGFR rose from 58 to 71 and creatinine fell from 1.30 to 1.10. Urea is slightly high, so he should drink enough water." },
+        { area: "Liver", status: "wait", value: "FibroScan", text: "Fatty liver grade III on record. The FibroScan report is due on 10 December." },
+        { area: "Heart (ECG)", status: "good", value: "Normal", text: "Normal ECG with a heart rate of 76. The only note is left axis deviation." },
+        { area: "Blood count", status: "good", value: "Normal", text: "The infection seen in July has cleared: white cells fell from 19,370 to 9,170. Red cells are slightly small (MCV 81)." },
+        { area: "Hepatitis C", status: "good", value: "Negative", text: "No hepatitis C antibodies found (0.12; below 1.0 is negative)." }
+      ],
+
+      // Key markers for the range chart. ref = test name in results; min/max = chart scale.
+      key: [
+        { ref: "HbA1c", min: 4, max: 12, hi: 5.7, mark: 7, markLabel: "goal 7" },
+        { label: "Blood pressure", sub: "top number", unit: "mmHg", lo: 90, hi: 130, min: 90, max: 180, points: { "2026-12-07": 150 }, show: "150/95" },
+        { ref: "eGFR", min: 0, max: 120 },
+        { ref: "Creatinine", min: 0.4, max: 2 },
+        { ref: "Urea", min: 0, max: 80 },
+        { ref: "Uric acid", min: 2, max: 10 },
+        { ref: "White cells (WBC)", min: 0, max: 20000 },
+        { ref: "Haemoglobin", min: 10, max: 18 },
+        { ref: "Hepatitis C antibody", min: 0, max: 5, label: "Hepatitis C" }
       ],
 
       documents: [
@@ -93,6 +108,8 @@ window.HEALTH = {
     {
       id: "ammi",
       short: "Ammi",
+      headline: "Diabetes is not controlled; most blood results are still due",
+      intro: "60-year-old woman, registered at IDC as Robina Nadeem. Latest tests on 9 December 2026, ordered by Dr. Aamir Naseer.",
       name: "Rubina Kausar",
       aka: "Robina Nadeem (at IDC)",
       age: 60,
@@ -101,11 +118,23 @@ window.HEALTH = {
       conditions: ["Type 2 diabetes (uncontrolled)", "High blood pressure", "Possible diabetic nerve damage (feet/hands)"],
 
       summary: [
-        { area: "Diabetes", status: "bad", value: "Sugar in urine +++", text: "Sugar is high enough to spill into urine, with a trace of ketones. Doctor noted diabetes is uncontrolled. HbA1c result due 10 Dec." },
-        { area: "Blood pressure", status: "good", value: "120/70", text: "Controlled at the clinic on 7 Dec." },
-        { area: "Nerves", status: "warn", value: "Suspected", text: "Doctor suspects diabetic neuropathy; vitamin B12 (Cobolmin) started." },
-        { area: "Urine infection", status: "good", value: "None", text: "No pus cells, blood or protein. Urine concentrated — drink more water." },
+        { area: "Diabetes", status: "bad", value: "Urine sugar +++", text: "Blood sugar is high enough to spill into the urine, with a trace of ketones. The doctor noted her diabetes is uncontrolled." },
+        { area: "Blood pressure", status: "good", value: "120/70", text: "Within target at the clinic on 7 December." },
+        { area: "Nerves", status: "warn", value: "Suspected", text: "The doctor suspects diabetic nerve damage and started vitamin B12 (Cobolmin)." },
+        { area: "Urine infection", status: "good", value: "None", text: "No pus cells, blood or protein. The urine is concentrated, so she should drink more water." },
         { area: "Other blood tests", status: "wait", value: "Pending", text: "CBC, HbA1c, kidney tests, ALT (liver) and cholesterol — due 9–10 Dec." }
+      ],
+
+      key: [
+        { label: "Sugar in urine", unit: "", scale: ["Neg", "Trace", "+", "++", "+++"], normal: 0, value: 4, date: "2026-12-09", show: "+++" },
+        { label: "Ketones in urine", unit: "", scale: ["Neg", "Trace", "+", "++", "+++"], normal: 0, value: 1, date: "2026-12-09", show: "Trace" },
+        { label: "Blood pressure", sub: "top number", unit: "mmHg", lo: 90, hi: 130, min: 90, max: 180, points: { "2026-12-07": 120 }, show: "120/70" },
+        { ref: "Specific gravity", label: "Urine specific gravity", min: 1.000, max: 1.040 },
+        { label: "HbA1c", pending: "Due 10 Dec, 2:30 PM" },
+        { label: "Kidney function", pending: "Due 9 Dec, 8:30 PM" },
+        { label: "Cholesterol", pending: "Due 9 Dec, 8:30 PM" },
+        { label: "Liver (ALT)", pending: "Due 10 Dec, 2:30 PM" },
+        { label: "Blood count", pending: "Due 10 Dec, 2:30 PM" }
       ],
 
       documents: [

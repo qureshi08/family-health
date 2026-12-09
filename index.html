@@ -4,27 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Family Health</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<title>Family Health Record</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
-<header class="bar">
-  <div class="bar-in">
-    <div class="logo"><span class="mark">+</span> Family Health</div>
+<header class="top">
+  <div class="wrap top-in">
+    <span class="brand">Family Health Record</span>
     <nav id="who" class="who" aria-label="Choose person"></nav>
   </div>
 </header>
 <main id="app"></main>
-<footer class="foot">Records kept by the family · Not medical advice · Items marked <span class="chk">check</span> were read from handwriting — compare with the medicine strip.</footer>
+<footer class="wrap foot">
+  <p>Kept by the family from clinic prescriptions and IDC lab reports. Not medical advice; decisions belong with the doctor.</p>
+  <p>† Medicine name or dose read from handwriting. Confirm against the strip.</p>
+</footer>
 
-<div id="viewer" class="viewer" hidden>
+<div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="v-title">
   <div class="v-head">
-    <div><div class="v-title"></div><div class="v-sub"></div></div>
-    <div class="v-actions"><a class="v-pdf btn light" target="_blank" rel="noopener">Download PDF</a><button class="v-close btn light" aria-label="Close">Close ✕</button></div>
+    <div><div id="v-title" class="v-title"></div><div class="v-sub"></div></div>
+    <div class="v-actions"><a class="v-pdf btn" target="_blank" rel="noopener">Download PDF</a><button class="v-close btn" type="button">Close</button></div>
   </div>
   <div class="v-body"></div>
 </div>
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

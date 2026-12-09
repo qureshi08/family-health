@@ -1,136 +1,155 @@
-(function () {
+{
   const H = window.HEALTH;
   const $ = (s, el = document) => el.querySelector(s);
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const date = (d, short) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", short ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
-  const fmt = (v, dp = 0) => (typeof v === "number" ? (Math.abs(v) >= 1000 ? v.toLocaleString("en-US") : v.toFixed(Math.max(dp, (String(v).split(".")[1] || "").length))) : v);
-  const LABEL = { bad: "Needs attention", warn: "Keep an eye", good: "Fine", wait: "Awaiting" };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const parse = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd); };
+  const date = (d, opt = "long") => parse(d).toLocaleDateString("en-GB", opt === "short" ? { day: "numeric", month: "short" } : { day: "numeric", month: "long", year: "numeric" });
+  const dpOf = (range) => Math.max(0, ...(String(range).match(/\d+\.\d+/g) || []).map((x) => x.split(".")[1].length));
+  const fmt = (v, dp = 0) => typeof v !== "number" ? v : Math.abs(v) >= 1000 ? v.toLocaleString("en-US") : v.toFixed(Math.max(dp, (String(v).split(".")[1] || "").length));
+  const pct = (v, a, b) => Math.max(0, Math.min(100, ((v - a) / (b - a)) * 100));
+  const SLOTS = [
+    ["Morning", "With or before breakfast"],
+    ["Afternoon", "Around lunch"],
+    ["Night", "With dinner"],
+    ["When needed", "Only if required"]
+  ];
 
-  let pid = (location.hash.slice(1) || H.people[0].id);
+  let pid = location.hash.slice(1);
   if (!H.people.some((p) => p.id === pid)) pid = H.people[0].id;
 
-  function status(row) {
-    const [, , , , vals, lo, hi, forced] = row;
-    const dates = Object.keys(vals).sort();
-    const v = vals[dates[dates.length - 1]];
-    if (forced) return forced === "H" || forced === "L" ? "bad" : forced;
-    if (typeof v !== "number") return "";
-    if (hi != null && v > hi) return "bad";
-    if (lo != null && v < lo) return "bad";
-    return "";
+  const findRow = (p, name) => { for (const g of p.results) for (const r of g.rows) if (r[0] === name) return r; return null; };
+  const isOut = (v, lo, hi) => typeof v === "number" && ((hi != null && v > hi) || (lo != null && v < lo));
+
+  // ---------- range chart ----------
+  function chartRow(p, k) {
+    const label = k.label || k.ref;
+    if (k.pending) {
+      return `<div class="row"><div class="rl"><b>${esc(label)}</b><span>Awaiting result</span></div>
+        <div class="bar"><div class="pend">${esc(k.pending)}</div></div><div class="rv"><b>—</b></div></div>`;
+    }
+    if (k.scale) {
+      const on = k.value > k.normal;
+      return `<div class="row"><div class="rl"><b>${esc(label)}</b><span>Normal: ${esc(k.scale[k.normal])}</span></div>
+        <div class="bar"><div class="steps">${k.scale.map((s, i) => `<s class="${i === k.value ? (on ? "on" : "nm") : i === k.normal ? "nm" : ""}">${esc(s)}</s>`).join("")}</div></div>
+        <div class="rv ${on ? "out" : ""}"><b>${esc(k.show)}</b><span>${date(k.date, "short")}</span></div></div>`;
+    }
+    const r = k.ref ? findRow(p, k.ref) : null;
+    const unit = k.unit ?? (r ? r[2] : "");
+    const lo = k.lo ?? (r ? r[5] : null), hi = k.hi ?? (r ? r[6] : null);
+    const pts = k.points || (r ? r[4] : {});
+    const dp = r ? dpOf(r[3]) : 0;
+    const ds = Object.keys(pts).sort();
+    const last = ds[ds.length - 1], first = ds[0];
+    const v = pts[last], out = isOut(v, lo, hi);
+    const a = k.min, b = k.max;
+    const zl = pct(lo ?? a, a, b), zr = pct(hi ?? b, a, b);
+    let bar = `<div class="tr"></div><div class="ok ${lo == null ? "open-l" : ""} ${hi == null ? "open-r" : ""}" style="left:${zl}%;width:${zr - zl}%"></div>`;
+    if (k.mark != null) bar += `<div class="mk" style="left:${pct(k.mark, a, b)}%" title="${esc(k.markLabel || "")}"></div>`;
+    if (ds.length > 1) {
+      const x1 = pct(pts[first], a, b), x2 = pct(v, a, b);
+      bar += `<div class="ln" style="left:${Math.min(x1, x2)}%;width:${Math.abs(x2 - x1)}%"></div><div class="pt old" style="left:${x1}%" title="${date(first, "short")}: ${esc(fmt(pts[first], dp))}"></div>`;
+    }
+    bar += `<div class="pt ${out ? "out" : ""}" style="left:${pct(v, a, b)}%" title="${date(last, "short")}: ${esc(fmt(v, dp))}"></div>`;
+    const was = ds.length > 1 ? `was ${fmt(pts[first], dp)} in ${parse(first).toLocaleDateString("en-GB", { month: "short" })}` : date(last, "short");
+    const sub = r && r[1] ? r[1] : k.sub || "";
+    return `<div class="row"><div class="rl"><b>${esc(label)}</b><span>${esc(sub)}</span></div><div class="bar">${bar}</div>
+      <div class="rv ${out ? "out" : ""}"><b>${esc(k.show || fmt(v, dp))}</b> <small>${esc(unit)}</small><span>${esc(was)}</span></div></div>`;
   }
 
-  // ---------- sections ----------
-  function hero(p) {
-    return `<div class="hero"><h1>${esc(p.name)}</h1>
-      <div class="meta">${esc(p.short)} · ${p.age} years · ${esc(p.sex)}${p.aka ? " · " + esc(p.aka) : ""} · ${esc(p.ids)}</div>
-      <div class="chips">${p.conditions.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div></div>
-      <nav class="secnav"><a href="#s-sum">Summary</a><a href="#s-docs">Original reports</a><a href="#s-meds">Medicines</a><a href="#s-res">Test results</a><a href="#s-vis">Doctor visits</a></nav>`;
+  function overview(p) {
+    const hasMark = p.key.some((k) => k.mark != null);
+    const hasOld = p.key.some((k) => { const r = k.ref && findRow(p, k.ref); return r && Object.keys(r[4]).length > 1; });
+    return `<section id="overview">
+      <h2>${esc(p.headline)}</h2><p class="lede">Each result sits on its own scale. The green zone is the normal range.</p>
+      <div class="over">
+        <div><div class="chart">${p.key.map((k) => chartRow(p, k)).join("")}</div>
+          <div class="legend"><span><i class="z"></i>Normal range</span><span><i></i>Latest</span><span><i class="r"></i>Out of range</span>${hasOld ? '<span><i class="o"></i>Earlier result</span>' : ""}${hasMark ? '<span><i class="d"></i>Treatment goal</span>' : ""}</div></div>
+        <div class="find"><h3>What this means</h3><ul>
+          ${p.summary.filter((s) => s.status !== "wait").map((s) => `<li><b>${esc(s.area)}:</b> <span class="v ${s.status === "bad" ? "out" : ""}">${esc(s.value)}</span><p>${esc(s.text)}</p></li>`).join("")}
+        </ul>
+        ${p.pending?.length ? `<div class="waitbox"><b>Still waiting for</b><ul>${p.pending.map((x) => `<li>${esc(x.test)}, due ${esc(x.due)}</li>`).join("")}</ul></div>` : ""}
+        </div>
+      </div></section>`;
   }
 
-  function summary(p) {
-    return `<section id="s-sum"><div class="sh"><h2>Summary</h2><span class="hint">Updated ${date(H.updated)}</span></div>
-      <div class="sum">${p.summary.map((s) => `<div class="card s ${s.status}">
-        <div class="top"><span class="area">${esc(s.area)}</span><span class="badge">${LABEL[s.status]}</span></div>
-        <div class="val">${esc(s.value)}</div><p>${esc(s.text)}</p></div>`).join("")}</div></section>`;
-  }
-
-  function docs(p) {
-    return `<section id="s-docs"><div class="sh"><h2>Original reports & prescriptions</h2><span class="hint">Tap to open</span></div>
-      <div class="docs">${p.documents.map((d, i) => `<div class="card doc" data-doc="${i}" role="button" tabindex="0">
-        <div class="thumb" style="background-image:url('${esc(d.pages[0])}')"><span class="badge ${d.kind === "Lab report" ? "wait" : "good"} kind">${esc(d.kind)}</span><span class="pages">${d.pages.length} page${d.pages.length > 1 ? "s" : ""}</span></div>
-        <div class="body"><div class="t">${esc(d.title)} — ${date(d.date)}</div><div class="d">${esc(d.by)}</div><div class="d">${esc(d.detail)}</div>
-        <div class="acts"><span class="btn">View</span>${d.pdf ? `<a class="btn light" href="${esc(d.pdf)}" target="_blank" rel="noopener" data-stop>PDF</a>` : ""}</div></div></div>`).join("")}</div></section>`;
-  }
-
-  function meds(p) {
-    const slot = (name, icon) => {
-      const list = p.medicines.filter((m) => m.when.includes(name));
+  function medicines(p) {
+    const slots = SLOTS.map(([name, sub]) => {
+      const list = p.medicines.filter((m) => (name === "When needed" ? !m.when.length : m.when.includes(name)));
       if (!list.length) return "";
-      return `<div class="card slot"><h3><i>${icon}</i>${name}</h3><ul>${list.length ? list.map((m) => `<li>${esc(m.name)}${m.check ? '<span class="chk">check</span>' : ""}<small>${esc(m.note)}</small></li>`).join("") : '<li><small>Nothing</small></li>'}</ul></div>`;
-    };
-    const prn = p.medicines.filter((m) => !m.when.length);
-    return `<section id="s-meds"><div class="sh"><h2>Medicines — daily schedule</h2><span class="hint">From prescription of ${date(p.visits[0].date)}</span></div>
-      <div class="sched">${["Morning","Afternoon","Night"].map((n,i)=>slot(n,["🌅","☀️","🌙"][i])).join("")}</div>
-      ${prn.length ? `<div class="card slot" style="margin-bottom:14px"><h3><i>💊</i>Only when needed</h3><ul>${prn.map((m) => `<li>${esc(m.name)}${m.check ? '<span class="chk">check</span>' : ""}<small>${esc(m.note)}</small></li>`).join("")}</ul></div>` : ""}
-      <div class="card"><table><thead><tr><th>Medicine</th><th>For</th><th class="hide-m">Contains</th><th>How</th></tr></thead><tbody>
-      ${p.medicines.map((m) => `<tr><td><b>${esc(m.name)}</b>${m.check ? '<span class="chk">check</span>' : ""}</td><td>${esc(m.for)}</td><td class="hide-m">${esc(m.what)}</td><td>${esc(m.note)}${m.when.length ? `<small>${m.when.join(" & ")}</small>` : ""}</td></tr>`).join("")}
-      </tbody></table></div></section>`;
+      return `<div class="slot"><h3>${name}<span>${sub}</span></h3><div>${list.map((m) =>
+        `<div class="med"><div><b>${esc(m.name)}</b>${m.check ? " †" : ""}<small>${esc(m.what)}</small></div><div>${esc(m.note)}<small>For ${esc(m.for === "—" ? "unknown, ask the doctor" : m.for.toLowerCase())}</small></div></div>`).join("")}</div></div>`;
+    }).join("");
+    return `<section id="medicines"><h2>Medicines</h2><p class="lede">${p.medicines.length} medicines, prescribed by ${esc(p.visits[0].doctor)} on ${date(p.visits[0].date)}.</p>${slots}</section>`;
   }
 
-  function resultRow(r) {
-    const [name, meaning, unit, range, vals, lo] = r;
-    const dates = Object.keys(vals).sort();
-    const last = dates[dates.length - 1];
-    const st = status(r);
-    const v = vals[last];
-    const dir = st ? (typeof v === "number" && lo != null && v < lo ? "Low" : "High") : "";
-    const prev = dates.slice(0, -1).reverse();
-    const dp = Math.max(0, ...(String(range).match(/\d+\.\d+/g) || []).map((x) => x.split(".")[1].length));
-    return `<tr><td><b>${esc(name)}</b>${meaning ? `<small>${esc(meaning)}</small>` : ""}</td>
-      <td><span class="res ${st}">${esc(fmt(v, dp))}</span> <span class="unit">${esc(unit)}</span>${dir ? ` <span class="badge bad">${dir}</span>` : ""}
-      ${prev.length ? `<div class="prev">Before: ${prev.map((d) => `<span>${esc(fmt(vals[d], dp))} (${date(d, true)})</span>`).join(" · ")}</div>` : ""}</td>
-      <td class="rng">${esc(range)}</td></tr>`;
+  function reports(p) {
+    return `<section id="reports"><h2>Original reports and prescriptions</h2><p class="lede">Open any document to read every page as issued.</p>
+      <div class="docs">${p.documents.map((d, i) => `<button class="doc" type="button" data-doc="${i}">
+        <div class="paper" style="background-image:url('${esc(d.pages[0])}')"></div>
+        <b>${esc(d.title)}</b><span>${date(d.date)}</span><span>${esc(d.by)}, ${d.pages.length} page${d.pages.length > 1 ? "s" : ""}</span></button>`).join("")}</div></section>`;
   }
 
   function results(p) {
-    const allDates = new Set(); p.results.forEach((g) => g.rows.forEach((r) => Object.keys(r[4]).forEach((d) => allDates.add(d))));
-    const latest = [...allDates].sort().pop();
-    const head = `<thead><tr><th>Test</th><th>Result${latest ? ` (${date(latest, true)})` : ""}</th><th>Normal range</th></tr></thead>`;
-    const pend = p.pending?.length ? `<div class="card pend" style="margin-bottom:14px"><h3>⏳ Awaiting results</h3><ul>${p.pending.map((x) => `<li><b>${esc(x.test)}</b> — due ${esc(x.due)} (${esc(x.where)})</li>`).join("")}</ul></div>` : "";
-    return `<section id="s-res"><div class="sh"><h2>Test results</h2><span class="hint">Red = outside normal range</span></div>${pend}
+    return `<section id="results"><h2>All test results</h2><p class="lede">Every value from the lab reports, newest first. Red is outside the normal range.</p>
       ${p.results.map((g) => {
-        const flagged = g.rows.filter((r) => status(r));
-        const many = g.rows.length > 6;
-        const first = many ? g.rows.filter((r, i) => i < 3 || status(r)) : g.rows;
-        const rest = many ? g.rows.filter((r) => !first.includes(r)) : [];
-        return `<div class="card grp"><h3>${esc(g.group)} ${flagged.length ? `<span class="badge bad">${flagged.length} abnormal</span>` : '<span class="badge good">All normal</span>'}</h3>
-          <table class="rt">${head}<tbody>${first.map(resultRow).join("")}</tbody></table>
-          ${rest.length ? `<details><summary>Show ${rest.length} more values</summary><table class="rt"><tbody>${rest.map(resultRow).join("")}</tbody></table></details>` : ""}
-          ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}</div>`;
+        const ds = [...new Set(g.rows.flatMap((r) => Object.keys(r[4])))].sort().reverse();
+        return `<div class="panel"><h3>${esc(g.group)}</h3><div class="scroll"><table>
+          <thead><tr><th>Test</th>${ds.map((d) => `<th>${date(d, "short")}</th>`).join("")}<th>Normal</th></tr></thead>
+          <tbody>${g.rows.map((r) => {
+            const [name, meaning, unit, range, vals, lo, hi, forced] = r, dp = dpOf(range);
+            return `<tr><td>${esc(name)}${meaning ? `<small>${esc(meaning)}</small>` : ""}</td>${ds.map((d) => {
+              const v = vals[d];
+              if (v == null) return "<td class=rg>—</td>";
+              const out = forced ? true : isOut(v, lo, hi);
+              return `<td class="${out ? "out" : ""}">${esc(fmt(v, dp))}</td>`;
+            }).join("")}<td class="rg">${range === "—" ? "" : esc(range) + (unit ? " " + esc(unit) : "")}</td></tr>`;
+          }).join("")}</tbody></table></div>${g.note ? `<p class="note">${esc(g.note)}</p>` : ""}</div>`;
       }).join("")}</section>`;
   }
 
   function visits(p) {
-    return `<section id="s-vis"><div class="sh"><h2>Doctor visits & lab history</h2></div>
-      ${p.visits.map((v) => `<div class="card visit"><div class="date">${date(v.date)}<small>${esc(v.doctor)}</small></div>
-        <div><p class="d" style="color:var(--muted)">${esc(v.place)}</p><p><b>Found:</b> ${esc(v.found)}</p><p><b>Plan:</b> ${esc(v.plan)}</p></div></div>`).join("")}</section>`;
+    return `<section id="visits"><h2>Visits</h2><p class="lede">Clinic visits and earlier lab work.</p>
+      ${p.visits.map((v) => `<div class="visit"><h3>${date(v.date)}<span>${esc(v.doctor)}</span></h3>
+        <div><p><b>Findings.</b> ${esc(v.found)}</p><p><b>Plan.</b> ${esc(v.plan)}</p><p class="lede" style="margin:0">${esc(v.place)}</p></div></div>`).join("")}</section>`;
   }
 
   // ---------- viewer ----------
+  const viewer = $("#viewer");
   function openDoc(p, i) {
-    const d = p.documents[i], v = $("#viewer");
-    $(".v-title", v).textContent = `${p.short} — ${d.title}`;
-    $(".v-sub", v).textContent = `${date(d.date)} · ${d.by} · ${d.pages.length} page${d.pages.length > 1 ? "s" : ""}`;
-    const pdf = $(".v-pdf", v); pdf.hidden = !d.pdf; if (d.pdf) pdf.href = d.pdf;
-    $(".v-body", v).innerHTML = d.pages.map((src, n) => `${d.pages.length > 1 ? `<div class="pg">Page ${n + 1} of ${d.pages.length}</div>` : ""}<img src="${esc(src)}" alt="${esc(d.title)} page ${n + 1}">`).join("");
-    $(".v-body", v).scrollTop = 0;
-    v.hidden = false; document.body.style.overflow = "hidden";
+    const d = p.documents[i];
+    $(".v-title", viewer).textContent = `${p.short}: ${d.title}`;
+    $(".v-sub", viewer).textContent = `${date(d.date)}, ${d.by}`;
+    const pdf = $(".v-pdf", viewer);
+    pdf.hidden = !d.pdf;
+    if (d.pdf) pdf.href = d.pdf;
+    $(".v-body", viewer).innerHTML = d.pages.map((src, n) => `${d.pages.length > 1 ? `<div class="pg">Page ${n + 1} of ${d.pages.length}</div>` : ""}<img src="${esc(src)}" alt="${esc(d.title)}, page ${n + 1}">`).join("");
+    viewer.hidden = false;
+    document.body.style.overflow = "hidden";
+    $(".v-close", viewer).focus();
   }
-  function closeDoc() { $("#viewer").hidden = true; document.body.style.overflow = ""; }
+  function closeDoc() { viewer.hidden = true; document.body.style.overflow = ""; }
 
-  // ---------- render ----------
+  // ---------- page ----------
   function render() {
     const p = H.people.find((x) => x.id === pid);
-    $("#who").innerHTML = H.people.map((x) => `<button data-p="${x.id}" class="${x.id === pid ? "on" : ""}"><b>${esc(x.short)}</b><span>${esc(x.name)}, ${x.age}</span></button>`).join("");
-    $("#app").innerHTML = hero(p) + summary(p) + docs(p) + meds(p) + results(p) + visits(p);
-    document.title = `${p.short} — Family Health`;
-    document.documentElement.style.setProperty("--barh", $(".bar").offsetHeight + "px");
+    $("#who").innerHTML = H.people.map((x) => `<button type="button" data-p="${x.id}" aria-current="${x.id === pid}">${esc(x.short)}</button>`).join("");
+    $("#app").innerHTML = `<div class="wrap"><div class="head"><h1>${esc(p.name)}</h1>
+      <p class="who-line">${esc(p.intro)}</p><p class="dx">${esc(p.conditions.join(", "))}.</p>
+      <nav class="sectnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#medicines">Medicines</a><a href="#reports">Reports</a><a href="#results">All results</a><a href="#visits">Visits</a></nav></div>
+      ${overview(p)}${medicines(p)}${reports(p)}${results(p)}${visits(p)}</div>`;
+    document.title = `${p.short}: Family Health Record`;
   }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]");
     if (b) { pid = b.dataset.p; history.replaceState(null, "", "#" + pid); render(); window.scrollTo(0, 0); return; }
-    if (e.target.closest("[data-stop]")) return;
     const d = e.target.closest("[data-doc]");
     if (d) return openDoc(H.people.find((x) => x.id === pid), +d.dataset.doc);
     if (e.target.closest(".v-close")) return closeDoc();
-    const a = e.target.closest(".secnav a");
-    if (a) { e.preventDefault(); document.querySelector(a.getAttribute("href")).scrollIntoView(); }
+    const a = e.target.closest(".sectnav a");
+    if (a) { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView(); }
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeDoc();
-    if (e.key === "Enter" && e.target.matches("[data-doc]")) e.target.click();
-  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) closeDoc(); });
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (H.people.some((p) => p.id === h)) { pid = h; render(); } });
   render();
-})();
+}
