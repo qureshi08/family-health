@@ -15,6 +15,32 @@ window.HEALTH = {
       sex: "Male",
       ids: "IDC MRN K-0-81647",
       conditions: ["Type 2 diabetes", "High blood pressure", "Fatty liver (grade III)", "Small left kidney stone", "Acidity / dyspepsia", "Overweight"],
+      // Clinical summary for the Doctor view
+      clinical: {
+        sex: "M", dob: "", allergies: "Not recorded",
+        problems: [
+          { term: "Type 2 diabetes mellitus", detail: "Uncontrolled. HbA1c 9.1% (eAG 214 mg/dL) on 09/12/26." },
+          { term: "Essential hypertension", detail: "Uncontrolled. 150/95 mmHg on 07/12/26. Triforge started." },
+          { term: "Non-alcoholic fatty liver disease, grade III", detail: "Per history. FibroScan done 09/12/26, report pending." },
+          { term: "Left renal calculus", detail: "Small. Per history; no imaging report on file." },
+          { term: "Mildly reduced eGFR", detail: "eGFR 58 (18/07/26) → 71 (09/12/26); creatinine 1.30 → 1.10. Urea 52, BUN 24.3 (mildly ↑)." },
+          { term: "Dyspepsia", detail: "On itopride; likely PPI." },
+          { term: "Raised BMI", detail: "Height/weight not recorded. Sub-optimal dietary compliance noted." }
+        ],
+        past: [
+          "Jul 2026: leukocytosis with neutrophilia (WBC 19,370, ANC 17,046 on 18/07/26), resolved by 09/12/26 (WBC 9,170). Clinical episode not documented.",
+          "Uric acid 7.3 (Jul) → 7.0 mg/dL (Dec), upper limit of normal.",
+          "HCV Ab non-reactive (0.12 S/CO) on 09/12/26."
+        ],
+        vitals: [
+          { date: "2026-12-07", bp: "150/95", hr: "", wt: "", note: "Clinic" },
+          { date: "2026-12-09", bp: "", hr: "76 (ECG)", wt: "", note: "IDC" }
+        ],
+        reports: [
+          { date: "2026-12-09", name: "ECG (12-lead)", by: "Dr. Farheen Jahangir Raja, Cardiologist, IDC", text: "Sinus rhythm, 76/min. Left axis deviation. P, QRS, T, PR, QT, ST and TP normal; no pathological Q waves. Impression: normal ECG." },
+          { date: "2026-12-09", name: "Peripheral smear", by: "IDC haematology", text: "Lymphocytosis, microcytosis (MCV 81). Platelets adequate on smear." }
+        ]
+      },
 
       // Plain-language summary. status: bad | warn | good | wait
       summary: [
@@ -116,6 +142,21 @@ window.HEALTH = {
       sex: "Female",
       ids: "IDC MRN K-8-49538",
       conditions: ["Type 2 diabetes (uncontrolled)", "High blood pressure", "Possible diabetic nerve damage (feet/hands)"],
+      clinical: {
+        sex: "F", dob: "", allergies: "Not recorded",
+        problems: [
+          { term: "Type 2 diabetes mellitus", detail: "Uncontrolled per clinic 07/12/26. Glycosuria +++ and ketonuria (trace) on urine R/E 09/12/26. HbA1c pending." },
+          { term: "Essential hypertension", detail: "Controlled. 120/70 mmHg on 07/12/26." },
+          { term: "Suspected diabetic peripheral neuropathy", detail: "Clinical suspicion 07/12/26. Methylcobalamin started." }
+        ],
+        past: [
+          "Urine R/E 09/12/26: SG 1.030 (concentrated), pH 5.0; no proteinuria, haematuria, pyuria or nitrites."
+        ],
+        vitals: [
+          { date: "2026-12-07", bp: "120/70", hr: "", wt: "67 kg", note: "Clinic" }
+        ],
+        reports: []
+      },
 
       summary: [
         { area: "Diabetes", status: "bad", value: "Urine sugar +++", text: "Blood sugar is high enough to spill into the urine, with a trace of ketones. The doctor noted her diabetes is uncontrolled." },

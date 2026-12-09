@@ -14,8 +14,14 @@
     ["When needed", "Only if required"]
   ];
 
-  let pid = location.hash.slice(1);
-  if (!H.people.some((p) => p.id === pid)) pid = H.people[0].id;
+  let pid = H.people[0].id, mode = "family";
+  function readHash() {
+    const [id, m] = location.hash.slice(1).split("-");
+    if (H.people.some((p) => p.id === id)) pid = id;
+    mode = m === "doctor" ? "doctor" : "family";
+  }
+  readHash();
+  const setHash = () => history.replaceState(null, "", "#" + pid + (mode === "doctor" ? "-doctor" : ""));
 
   const findRow = (p, name) => { for (const g of p.results) for (const r of g.rows) if (r[0] === name) return r; return null; };
   const isOut = (v, lo, hi) => typeof v === "number" && ((hi != null && v > hi) || (lo != null && v < lo));
@@ -129,20 +135,77 @@
   }
   function closeDoc() { viewer.hidden = true; document.body.style.overflow = ""; }
 
+  // ---------- doctor view ----------
+  const dmy = (d) => { const [y, m, dd] = d.split("-"); return dd + "/" + m + "/" + y.slice(2); };
+  function freq(m) {
+    const w = m.when;
+    if (!w.length) return "PRN";
+    if (w.length === 2 && w.includes("Morning") && w.includes("Night")) return "BD";
+    return "OD, " + { Morning: "morning", Afternoon: "midday", Night: "night" }[w[0]];
+  }
+  function flowsheet(p) {
+    const ds = [...new Set(p.results.flatMap((g) => g.rows.flatMap((r) => Object.keys(r[4]))))].sort().reverse();
+    return `<div class="scroll"><table class="flow"><thead><tr><th>Investigation</th>${ds.map((d) => `<th>${dmy(d)}</th>`).join("")}<th>Reference</th><th>Unit</th></tr></thead><tbody>
+      ${p.results.map((g) => `<tr class="gh"><td colspan="${ds.length + 3}">${esc(g.group)}</td></tr>` + g.rows.map((r) => {
+        const [name, , unit, range, vals, lo, hi, forced] = r, dp = dpOf(range);
+        return `<tr><td>${esc(name)}</td>${ds.map((d) => {
+          const v = vals[d];
+          if (v == null) return "<td class=rg></td>";
+          let f = "";
+          if (forced) f = forced; else if (typeof v === "number") f = hi != null && v > hi ? "H" : lo != null && v < lo ? "L" : "";
+          return `<td class="${f ? "out" : ""}">${esc(fmt(v, dp))}${f ? " " + f : ""}</td>`;
+        }).join("")}<td class="rg">${range === "—" ? "" : esc(range)}</td><td class="rg">${esc(unit)}</td></tr>`;
+      }).join("")).join("")}</tbody></table></div>`;
+  }
+  function doctor(p) {
+    const c = p.clinical, first = p.visits[p.visits.length - 1].date;
+    return `<div class="wrap clin">
+      <div class="clin-head"><div><p class="kicker">Clinical summary</p><h1>${esc(p.name)}</h1>
+        <p class="who-line">${p.age} y, ${c.sex === "M" ? "male" : "female"}${p.aka ? ". IDC name: " + esc(p.aka.replace(" (at IDC)", "")) : ""}. ${esc(p.ids)}. Allergies: ${esc(c.allergies)}.</p></div>
+        <button class="btn" type="button" data-print>Print / save PDF</button></div>
+      <p class="src">Compiled by the family from source documents listed below, ${dmy(first)} to ${dmy(H.updated)}. Last updated ${dmy(H.updated)}. Items marked † were transcribed from handwriting.</p>
+
+      <div class="c2">
+        <section><h2>Problem list</h2><ol class="probs">${c.problems.map((x) => `<li><b>${esc(x.term)}</b><span>${esc(x.detail)}</span></li>`).join("")}</ol>
+          ${c.past.length ? `<h3>Other history</h3><ul class="plain">${c.past.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</section>
+        <section><h2>Current medication</h2><div class="scroll"><table class="meds"><thead><tr><th>Drug</th><th>Dose / frequency</th><th>Indication</th></tr></thead><tbody>
+          ${p.medicines.map((m) => `<tr><td><b>${esc(m.name)}${m.check ? " †" : ""}</b><small>${esc(m.what)}</small></td><td>${freq(m)}<small>${esc(m.note)}</small></td><td>${esc(m.for)}</td></tr>`).join("")}
+          </tbody></table></div><p class="src">Started ${dmy(p.visits[0].date)} by ${esc(p.visits[0].doctor)}. Previous regimen not documented.</p>
+          <h3>Vital signs</h3><div class="scroll"><table class="vit"><thead><tr><th>Date</th><th>BP (mmHg)</th><th>HR</th><th>Weight</th><th>Setting</th></tr></thead><tbody>
+          ${c.vitals.map((v) => `<tr><td>${dmy(v.date)}</td><td>${esc(v.bp || "—")}</td><td>${esc(v.hr || "—")}</td><td>${esc(v.wt || "—")}</td><td>${esc(v.note)}</td></tr>`).join("")}</tbody></table></div></section>
+      </div>
+
+      <section><h2>Investigations</h2>${flowsheet(p)}
+        ${p.pending?.length ? `<p class="pendline"><b>Pending:</b> ${p.pending.map((x) => `${esc(x.test)} (${esc(x.where)}, due ${esc(x.due)})`).join("; ")}.</p>` : ""}
+        ${c.reports.length ? `<h3>Reports</h3>${c.reports.map((r) => `<p class="rep"><b>${esc(r.name)}, ${dmy(r.date)}.</b> ${esc(r.text)} <span>${esc(r.by)}</span></p>`).join("")}` : ""}
+        ${p.results.filter((g) => g.note).map((g) => `<p class="rep"><b>${esc(g.group)}:</b> ${esc(g.note)}</p>`).join("")}</section>
+
+      <section><h2>Encounters</h2><div class="scroll"><table class="enc"><thead><tr><th>Date</th><th>Clinician / setting</th><th>Findings</th><th>Plan</th></tr></thead><tbody>
+        ${p.visits.map((v) => `<tr><td>${dmy(v.date)}</td><td>${esc(v.doctor)}<small>${esc(v.place)}</small></td><td>${esc(v.found)}</td><td>${esc(v.plan)}</td></tr>`).join("")}</tbody></table></div></section>
+
+      <section><h2>Source documents</h2><ul class="plain srcdocs">${p.documents.map((d, i) => `<li><button type="button" class="linkbtn" data-doc="${i}">${esc(d.title)}, ${dmy(d.date)}</button> ${esc(d.by)}, ${d.pages.length} p.${d.pdf ? ` <a href="${esc(d.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</li>`).join("")}</ul></section>
+    </div>`;
+  }
+
   // ---------- page ----------
   function render() {
     const p = H.people.find((x) => x.id === pid);
     $("#who").innerHTML = H.people.map((x) => `<button type="button" data-p="${x.id}" aria-current="${x.id === pid}">${esc(x.short)}</button>`).join("");
-    $("#app").innerHTML = `<div class="wrap"><div class="head"><h1>${esc(p.name)}</h1>
+    $("#mode").innerHTML = [["family", "Family"], ["doctor", "Doctor"]].map(([m, l]) => `<button type="button" data-m="${m}" aria-pressed="${m === mode}">${l}</button>`).join("");
+    document.body.dataset.mode = mode;
+    $("#app").innerHTML = mode === "doctor" ? doctor(p) : `<div class="wrap"><div class="head"><h1>${esc(p.name)}</h1>
       <p class="who-line">${esc(p.intro)}</p><p class="dx">${esc(p.conditions.join(", "))}.</p>
       <nav class="sectnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#medicines">Medicines</a><a href="#reports">Reports</a><a href="#results">All results</a><a href="#visits">Visits</a></nav></div>
       ${overview(p)}${medicines(p)}${reports(p)}${results(p)}${visits(p)}</div>`;
-    document.title = `${p.short}: Family Health Record`;
+    document.title = `${p.short}: ${mode === "doctor" ? "Clinical summary" : "Family Health Record"}`;
   }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]");
-    if (b) { pid = b.dataset.p; history.replaceState(null, "", "#" + pid); render(); window.scrollTo(0, 0); return; }
+    if (b) { pid = b.dataset.p; setHash(); render(); window.scrollTo(0, 0); return; }
+    const m = e.target.closest("[data-m]");
+    if (m) { mode = m.dataset.m; setHash(); render(); window.scrollTo(0, 0); return; }
+    if (e.target.closest("[data-print]")) return window.print();
     const d = e.target.closest("[data-doc]");
     if (d) return openDoc(H.people.find((x) => x.id === pid), +d.dataset.doc);
     if (e.target.closest(".v-close")) return closeDoc();
@@ -150,6 +213,6 @@
     if (a) { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView(); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) closeDoc(); });
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (H.people.some((p) => p.id === h)) { pid = h; render(); } });
+  window.addEventListener("hashchange", () => { readHash(); render(); });
   render();
 }

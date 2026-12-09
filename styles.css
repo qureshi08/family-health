@@ -162,3 +162,62 @@ td small{display:block;color:var(--mut);font-size:13px}
   .brand{font-size:14px}
 }
 @media print{.top,.sectnav,.viewer{display:none}}
+
+/* view switch */
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mode button{border:0;background:var(--bg);color:var(--mut);font:500 14px "IBM Plex Sans",system-ui,sans-serif;padding:0 14px;min-height:38px;cursor:pointer}
+.mode button+button{border-left:1px solid var(--line)}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mode button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
+/* doctor view: dense clinical summary */
+.clin{font-size:15px;padding-bottom:24px}
+.clin section{padding-block:24px}
+.clin h2{font-size:18px;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.clin h3{font-size:15px;margin:18px 0 8px;font-weight:600}
+.clin-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-top:28px}
+.clin-head h1{margin:0;font-size:clamp(28px,4vw,36px);line-height:1.1;letter-spacing:-.02em;font-weight:600}
+.kicker{margin:0 0 4px;color:var(--mut);font-size:14px}
+.clin .who-line{margin:6px 0 0;color:var(--ink)}
+.src{color:var(--mut);font-size:13px;margin:10px 0 0}
+.c2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;border-bottom:1px solid var(--line)}
+.c2 section{border-bottom:0}
+.probs{margin:0;padding-left:22px}
+.probs li{padding:5px 0}
+.probs li b{font-weight:600}
+.probs li span{display:block;color:var(--mut);font-size:14px}
+.plain{margin:0;padding-left:18px}
+.plain li{padding:3px 0;font-size:14px}
+.clin table{max-width:none;font-size:14px}
+.clin th,.clin td{padding:6px 10px;vertical-align:top}
+.clin td small{font-size:12.5px}
+.meds td,.enc td{white-space:normal;text-align:left}
+.meds th,.enc th,.vit th,.vit td{text-align:left}
+.meds td:first-child,.enc td:first-child{min-width:0}
+.enc td:first-child{white-space:nowrap}
+.flow td:first-child{min-width:150px}
+.flow tr.gh td{background:var(--tint);font-weight:600;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+.flow td.out{color:var(--hi);font-weight:700}
+.pendline{margin:12px 0 0;font-size:14px}
+.rep{margin:8px 0 0;font-size:14px;max-width:820px}
+.rep span{color:var(--mut)}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
+.srcdocs a{color:var(--ink)}
+
+@media(max-width:900px){.c2{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:600px){
+  .top-in{flex-wrap:wrap;padding-block:6px}
+  .brand{width:100%}
+  .clin th,.clin td{padding:6px 6px}
+}
+@media print{
+  :root{color-scheme:light}
+  body{font-size:11pt}
+  .top,.foot,.viewer,[data-print]{display:none!important}
+  .clin{padding:0}
+  .clin section{padding-block:10px;break-inside:auto}
+  .flow tr,.meds tr{break-inside:avoid}
+  .wrap{padding:0;max-width:none}
+  a{color:inherit}
+}
