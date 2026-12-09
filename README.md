@@ -1,11 +1,11 @@
 # Family Health
 
-A small static web app to track the family's health: profiles, conditions, medicines,
-doctor visits with prescription scans, lab results with trends, and a home log for
-BP, sugar and weight readings (saved in the browser; use Export/Import to back up).
+Simple health records for Abu (Nadeem Ahsan) and Ammi (Rubina Kausar):
+summary, original lab reports and prescriptions, daily medicine schedule,
+test results with history, and doctor visits.
 
-- All records live in `data.js`. To add new lab results, add rows to `labTable`.
-- Prescription photos are in `scans/`.
-- Open `index.html` or the GitHub Pages site.
+- **Everything lives in `data.js`.** Add new results to a person's `results`, new files to `documents`.
+- Original IDC reports: `reports/` (PDF) and `reports/img/` (one image per page).
+- Prescription photos: `scans/`.
 
-Not medical advice. Medicine names marked "check box" were read from handwriting.
+Not medical advice. Medicine names marked "check" were read from handwriting.

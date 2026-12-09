@@ -3,17 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Family Health</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
-<header class="top">
-  <div class="brand">Family Health</div>
-  <nav id="people" class="people"></nav>
+<header class="bar">
+  <div class="bar-in">
+    <div class="logo"><span class="mark">+</span> Family Health</div>
+    <nav id="who" class="who" aria-label="Choose person"></nav>
+  </div>
 </header>
 <main id="app"></main>
-<div id="lightbox" class="lightbox" hidden><img alt="Scan"><button aria-label="Close">×</button></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<footer class="foot">Records kept by the family · Not medical advice · Items marked <span class="chk">check</span> were read from handwriting — compare with the medicine strip.</footer>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="v-head">
+    <div><div class="v-title"></div><div class="v-sub"></div></div>
+    <div class="v-actions"><a class="v-pdf btn light" target="_blank" rel="noopener">Download PDF</a><button class="v-close btn light" aria-label="Close">Close ✕</button></div>
+  </div>
+  <div class="v-body"></div>
+</div>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
