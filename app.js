@@ -66,11 +66,11 @@
     const hasMark = p.key.some((k) => k.mark != null);
     const hasOld = p.key.some((k) => { const r = k.ref && findRow(p, k.ref); return r && Object.keys(r[4]).length > 1; });
     return `<section id="overview">
-      <h2>${esc(p.headline)}</h2><p class="lede">Each result sits on its own scale. The green zone is the normal range.</p>
+      <h2>${esc(p.headline)}</h2><p class="lede">Each result sits on its own scale. Green zones are the reference ranges printed on the lab report.</p>
       <div class="over">
         <div><div class="chart">${p.key.map((k) => chartRow(p, k)).join("")}</div>
-          <div class="legend"><span><i class="z"></i>Normal range</span><span><i></i>Latest</span><span><i class="r"></i>Out of range</span>${hasOld ? '<span><i class="o"></i>Earlier result</span>' : ""}${hasMark ? '<span><i class="d"></i>Treatment goal</span>' : ""}</div></div>
-        <div class="find"><h3>What this means</h3><ul>
+          <div class="legend"><span><i class="z"></i>Normal range</span><span><i></i>Latest</span><span><i class="r"></i>Out of range</span>${hasOld ? '<span><i class="o"></i>Earlier result</span>' : ""}${p.key.some((k) => k.rangeNote) ? '<span>Blood pressure zone (90–140) is a commonly used limit, not a lab range</span>' : ""}${hasMark ? '<span><i class="d"></i>Treatment goal</span>' : ""}</div></div>
+        <div class="find"><h3>What the documents say</h3><ul>
           ${p.summary.filter((s) => s.status !== "wait").map((s) => `<li><b>${esc(s.area)}:</b> <span class="v ${s.status === "bad" ? "out" : ""}">${esc(s.value)}</span><p>${esc(s.text)}</p></li>`).join("")}
         </ul>
         ${p.pending?.length ? `<div class="waitbox"><b>Still waiting for</b><ul>${p.pending.map((x) => `<li>${esc(x.test)}, due ${esc(x.due)}</li>`).join("")}</ul></div>` : ""}
@@ -83,9 +83,9 @@
       const list = p.medicines.filter((m) => (name === "When needed" ? !m.when.length : m.when.includes(name)));
       if (!list.length) return "";
       return `<div class="slot"><h3>${name}<span>${sub}</span></h3><div>${list.map((m) =>
-        `<div class="med"><div><b>${esc(m.name)}</b>${m.check ? " †" : ""}<small>${esc(m.what)}</small></div><div>${esc(m.note)}<small>For ${esc(m.for === "—" ? "unknown, ask the doctor" : m.for.toLowerCase())}</small></div></div>`).join("")}</div></div>`;
+        `<div class="med"><div><b>${esc(m.name)}</b>${m.sure ? "" : '<em class="unc">Name not clear on prescription</em>'}<small>${esc(m.what || "Contents not confirmed")}</small></div><div>${esc(m.note)}<small>${m.for === "Not confirmed" ? "Purpose not confirmed, ask the doctor" : "For " + esc(m.for.toLowerCase())}</small></div></div>`).join("")}</div></div>`;
     }).join("");
-    return `<section id="medicines"><h2>Medicines</h2><p class="lede">${p.medicines.length} medicines, prescribed by ${esc(p.visits[0].doctor)} on ${date(p.visits[0].date)}.</p>${slots}</section>`;
+    return `<section id="medicines"><h2>Medicines</h2><p class="lede">${p.medicines.length} medicines on the handwritten prescription from ${esc(p.visits[0].doctor)}, ${date(p.visits[0].date)}. Names and timings were read from handwriting; check any marked unclear against the strip or with the pharmacist.</p>${slots}</section>`;
   }
 
   function reports(p) {
@@ -163,19 +163,20 @@
       <div class="clin-head"><div><p class="kicker">Clinical summary</p><h1>${esc(p.name)}</h1>
         <p class="who-line">${p.age} y, ${c.sex === "M" ? "male" : "female"}${p.aka ? ". IDC name: " + esc(p.aka.replace(" (at IDC)", "")) : ""}. ${esc(p.ids)}. Allergies: ${esc(c.allergies)}.</p></div>
         <button class="btn" type="button" data-print>Print / save PDF</button></div>
-      <p class="src">Compiled by the family from source documents listed below, ${dmy(first)} to ${dmy(H.updated)}. Last updated ${dmy(H.updated)}. Items marked † were transcribed from handwriting.</p>
+      <div class="caveat"><b>Compiled by family members, not by a clinician.</b> Lab values were copied from the IDC reports. Diagnoses, medicines and doses were transcribed from a handwritten prescription and may contain errors; names marked <em>unclear</em> could not be read with confidence. H and L flags are derived from the reference range printed on each report. The original documents below are authoritative. Covers ${dmy(first)} to ${dmy(H.updated)}.</div>
+      <section class="origs"><h2>Original documents</h2><div class="docs">${p.documents.map((d, i) => `<button class="doc" type="button" data-doc="${i}"><div class="paper" style="background-image:url('${esc(d.pages[0])}')"></div><b>${esc(d.title)}, ${dmy(d.date)}</b><span>${esc(d.by)}. ${esc(d.detail)}. ${d.pages.length} page${d.pages.length > 1 ? "s" : ""}.</span>${d.pdf ? `<span><a href="${esc(d.pdf)}" target="_blank" rel="noopener" data-stop>PDF</a></span>` : ""}</button>`).join("")}</div></section>
 
       <div class="c2">
         <section><h2>Problem list</h2><ol class="probs">${c.problems.map((x) => `<li><b>${esc(x.term)}</b><span>${esc(x.detail)}</span></li>`).join("")}</ol>
-          ${c.past.length ? `<h3>Other history</h3><ul class="plain">${c.past.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</section>
+          ${c.findings.length ? `<h3>Investigation findings</h3><ul class="plain">${c.findings.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</section>
         <section><h2>Current medication</h2><div class="scroll"><table class="meds"><thead><tr><th>Drug</th><th>Dose / frequency</th><th>Indication</th></tr></thead><tbody>
-          ${p.medicines.map((m) => `<tr><td><b>${esc(m.name)}${m.check ? " †" : ""}</b><small>${esc(m.what)}</small></td><td>${freq(m)}<small>${esc(m.note)}</small></td><td>${esc(m.for)}</td></tr>`).join("")}
-          </tbody></table></div><p class="src">Started ${dmy(p.visits[0].date)} by ${esc(p.visits[0].doctor)}. Previous regimen not documented.</p>
+          ${p.medicines.map((m) => `<tr><td><b>${esc(m.name)}</b>${m.sure ? "" : ' <em class="unc">unclear</em>'}<small>${esc(m.what || "Contents not confirmed")}</small></td><td>${freq(m)}<small>${esc(m.note)}</small></td><td>${esc(m.for)}</td></tr>`).join("")}
+          </tbody></table></div><p class="src">As prescribed ${dmy(p.visits[0].date)} by ${esc(p.visits[0].doctor)}; frequencies transcribed from handwritten instructions. Whether these are new or continued medicines, and adherence, are not documented.</p>
           <h3>Vital signs</h3><div class="scroll"><table class="vit"><thead><tr><th>Date</th><th>BP (mmHg)</th><th>HR</th><th>Weight</th><th>Setting</th></tr></thead><tbody>
           ${c.vitals.map((v) => `<tr><td>${dmy(v.date)}</td><td>${esc(v.bp || "—")}</td><td>${esc(v.hr || "—")}</td><td>${esc(v.wt || "—")}</td><td>${esc(v.note)}</td></tr>`).join("")}</tbody></table></div></section>
       </div>
 
-      <section><h2>Investigations</h2>${flowsheet(p)}
+      <section><h2>Investigations</h2>${flowsheet(p)}<p class="src">H/L derived from the printed reference range. Blank cell: test not done on that date.</p>
         ${p.pending?.length ? `<p class="pendline"><b>Pending:</b> ${p.pending.map((x) => `${esc(x.test)} (${esc(x.where)}, due ${esc(x.due)})`).join("; ")}.</p>` : ""}
         ${c.reports.length ? `<h3>Reports</h3>${c.reports.map((r) => `<p class="rep"><b>${esc(r.name)}, ${dmy(r.date)}.</b> ${esc(r.text)} <span>${esc(r.by)}</span></p>`).join("")}` : ""}
         ${p.results.filter((g) => g.note).map((g) => `<p class="rep"><b>${esc(g.group)}:</b> ${esc(g.note)}</p>`).join("")}</section>
@@ -183,7 +184,6 @@
       <section><h2>Encounters</h2><div class="scroll"><table class="enc"><thead><tr><th>Date</th><th>Clinician / setting</th><th>Findings</th><th>Plan</th></tr></thead><tbody>
         ${p.visits.map((v) => `<tr><td>${dmy(v.date)}</td><td>${esc(v.doctor)}<small>${esc(v.place)}</small></td><td>${esc(v.found)}</td><td>${esc(v.plan)}</td></tr>`).join("")}</tbody></table></div></section>
 
-      <section><h2>Source documents</h2><ul class="plain srcdocs">${p.documents.map((d, i) => `<li><button type="button" class="linkbtn" data-doc="${i}">${esc(d.title)}, ${dmy(d.date)}</button> ${esc(d.by)}, ${d.pages.length} p.${d.pdf ? ` <a href="${esc(d.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</li>`).join("")}</ul></section>
     </div>`;
   }
 
@@ -206,6 +206,7 @@
     const m = e.target.closest("[data-m]");
     if (m) { mode = m.dataset.m; setHash(); render(); window.scrollTo(0, 0); return; }
     if (e.target.closest("[data-print]")) return window.print();
+    if (e.target.closest("[data-stop]")) return;
     const d = e.target.closest("[data-doc]");
     if (d) return openDoc(H.people.find((x) => x.id === pid), +d.dataset.doc);
     if (e.target.closest(".v-close")) return closeDoc();

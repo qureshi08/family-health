@@ -221,3 +221,13 @@ td small{display:block;color:var(--mut);font-size:13px}
   .wrap{padding:0;max-width:none}
   a{color:inherit}
 }
+
+/* transcription honesty */
+.unc{display:inline-block;margin-left:6px;font-style:normal;font-size:12px;font-weight:600;color:var(--hi);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:1px}
+.caveat{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--ink);background:var(--tint);font-size:14px;max-width:900px}
+.origs{border-bottom:1px solid var(--line)}
+.origs .docs{grid-template-columns:repeat(auto-fill,minmax(150px,180px));gap:20px}
+.origs .doc span a{color:var(--ink)}
+.legend span:not(:has(i)){flex-basis:100%}
+@media print{.origs .paper{display:none}}
+.vit td{white-space:normal}
